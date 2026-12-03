@@ -73,6 +73,9 @@
     background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.4);
     transition: transform 1.1s cubic-bezier(.2,.8,.2,1), opacity .6s; }
   .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile { pointer-events: none; }
+  .tile.shown { pointer-events: auto; }
+  #heartHint { position: absolute; bottom: 9%; left: 0; right: 0; text-align: center; font-size: 19px; pointer-events: none; animation: blink 2.2s infinite; }
   .tile.big { border-color: var(--gold); }
   #lightbox { position: fixed; inset: 0; z-index: 20; background: rgba(4,11,20,.85); display: none;
     flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; }
@@ -82,6 +85,10 @@
   #treeCanvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; touch-action: none; cursor: pointer; }
   .tree-title { position: absolute; top: 2%; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
   .tree-hint { position: absolute; bottom: 8%; left: 0; right: 0; margin: 0 16px; text-align: center; pointer-events: none; }
+  .dots span.pop { animation: pop .35s ease; }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.7); box-shadow: 0 0 16px var(--gold); } 100% { transform: scale(1); } }
+  #scene1.rumble { animation: rumble .5s; }
+  @keyframes rumble { 0%,100% { transform: translate(0,0); } 10% { transform: translate(-9px,2px); } 20% { transform: translate(9px,-2px); } 30% { transform: translate(-9px,1px); } 40% { transform: translate(9px,-1px); } 50% { transform: translate(-6px,0); } 60% { transform: translate(6px,0); } 80% { transform: translate(-2px,0); } }
 </style>
 </head>
 <body>
@@ -120,6 +127,7 @@
 <!-- ===== MÀN 4: Trái tim ảnh ===== -->
 <section class="scene" id="scene4">
   <div id="heart" style="position:absolute; inset:0;"></div>
+  <div id="heartHint">✨ Chạm để hiện ảnh tiếp theo ✨</div>
 </section>
 
 <div id="lightbox"><img id="lbImg" alt=""><div class="cap" id="lbCap"></div></div>
@@ -148,56 +156,21 @@ const LETTER_BODY = "Noel này anh chẳng ước gì cao sang, chỉ mong nhữ
    Ảnh đầu tiên (PHOTOS[0]) sẽ là ảnh lớn ở tâm trái tim.
    ===================================================== */
 const PHOTOS = [
-  "anh0.jpg",
-  "anh1.jpg",
-  "anh2.jpg",
-  "anh3.jpg",
-  "anh4.jpg",
-  "anh5.jpg",
-  "anh6.jpg",
-  "anh7.jpg",
-  "anh8.jpg",
-  "anh9.jpg",
-  "anh10.jpg",
-  "anh11.jpg",
-  "anh12.jpg",
-  "anh13.jpg",
-  "anh14.jpg",
-  "anh15.jpg",
-  "anh16.jpg",
-  "anh17.jpg",
-  "anh18.jpg",
-  "anh19.jpg",
-  "anh20.jpg",
-  "anh21.jpg",
-  "anh22.jpg",
+  "https://picsum.photos/seed/center/600/600",
+  "https://picsum.photos/seed/a1/300/300", "https://picsum.photos/seed/a2/300/300",
+  "https://picsum.photos/seed/a3/300/300", "https://picsum.photos/seed/a4/300/300",
+  "https://picsum.photos/seed/a5/300/300", "https://picsum.photos/seed/a6/300/300",
+  "https://picsum.photos/seed/a7/300/300", "https://picsum.photos/seed/a8/300/300",
+  "https://picsum.photos/seed/a9/300/300", "https://picsum.photos/seed/a10/300/300",
+  "https://picsum.photos/seed/a11/300/300", "https://picsum.photos/seed/a12/300/300",
+  "https://picsum.photos/seed/a13/300/300", "https://picsum.photos/seed/a14/300/300",
+  "https://picsum.photos/seed/a15/300/300", "https://picsum.photos/seed/a16/300/300",
+  "https://picsum.photos/seed/a17/300/300", "https://picsum.photos/seed/a18/300/300",
+  "https://picsum.photos/seed/a19/300/300", "https://picsum.photos/seed/a20/300/300",
+  "https://picsum.photos/seed/a21/300/300", "https://picsum.photos/seed/a22/300/300",
 ];
 // Chú thích hiện khi phóng to ảnh (cùng thứ tự với PHOTOS)
-const CAPTIONS = [
-  "Kỷ niệm đẹp nhất ❤️",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-  "Kỷ niệm của mình",
-];
+const CAPTIONS = ["Kỷ niệm đẹp nhất", ...Array(30).fill("Mãi bên nhau nhé ❤️")];
 
 /* ---------- Tiện ích ---------- */
 const $ = id => document.getElementById(id);
@@ -296,18 +269,34 @@ function renderDots() {
 }
 function pressKey(k) {
   if (!musicOn && !audioCtx) startMusic();          // nhạc bật ở phím đầu tiên
+  if (navigator.vibrate) navigator.vibrate(15);     // rung nhẹ mỗi lần bấm
   if (k === '⌫') { entered = entered.slice(0, -1); renderDots(); return; }
   if (entered.length >= 8) return;
   entered += k; renderDots();
+  popDot(entered.length - 1);
   if (entered.length === 8) {
     if (entered === PASSCODE) {
-      setTimeout(() => showScene('scene2'), 300);
+      glowAll();
+      setTimeout(() => showScene('scene2'), 700);
     } else {
-      dotsEl.classList.remove('shake'); void dotsEl.offsetWidth; dotsEl.classList.add('shake');
+      rumble();
       $('lockMsg').textContent = `Sai mật mã rồi ${RECIPIENT} ơi, thử lại nhé!`;
-      setTimeout(() => { entered = ''; renderDots(); }, 450);
+      setTimeout(() => { entered = ''; renderDots(); }, 600);
     }
   }
+}
+// Chấm vừa nhập phóng to và sáng lên
+function popDot(i) {
+  const d = dotsEl.children[i]; if (!d) return;
+  d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop');
+}
+// Khi mở khóa đúng: các chấm sáng lần lượt
+function glowAll() { [...dotsEl.children].forEach((d, i) => setTimeout(() => popDot(i), i * 60)); }
+// Khi sai: cả màn hình rung và điện thoại rung
+function rumble() {
+  if (navigator.vibrate) navigator.vibrate([80, 40, 80, 40, 120]);
+  const s1 = $('scene1');
+  s1.classList.remove('rumble'); void s1.offsetWidth; s1.classList.add('rumble');
 }
 
 /* =====================================================
@@ -506,6 +495,25 @@ function typeLetter() {
   }, 40);
 }
 $('nextBtn').addEventListener('click', () => { showScene('scene4'); buildHeart(); });
+// Mỗi lần chạm hiện ảnh kế tiếp theo thứ tự 0 → 22
+let revealed = 0;
+function revealNext() {
+  const tiles = [...$('heart').querySelectorAll('.tile')];
+  if (revealed >= tiles.length) return;
+  const el = tiles[revealed];
+  el.classList.add('shown');
+  el.style.transform = el.dataset.final;
+  el.style.opacity = '1';
+  revealed++;
+  $('heartHint').textContent = revealed < tiles.length
+    ? `✨ Chạm để hiện ảnh tiếp theo (${revealed}/${tiles.length}) ✨`
+    : 'Yêu em nhiều ❤️';
+}
+// Chạm vào nền thì hiện ảnh tiếp theo; chạm vào ảnh đã hiện thì phóng to
+$('scene4').addEventListener('click', e => {
+  if (e.target.closest('.tile')) return;
+  revealNext();
+});
 
 /* =====================================================
    MÀN 4: Trái tim ảnh
@@ -536,13 +544,7 @@ function buildHeart() {
     addTile(src, cx + p.x * s * 1.05, cy - p.y * s * 1.05, tile, false, i + 1);
   });
 
-  // Bay ra từ ngoài màn hình rồi xếp vào vị trí
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    box.querySelectorAll('.tile').forEach(el => {
-      el.style.transform = el.dataset.final;
-      el.style.opacity = '1';
-    });
-  }));
+  // Các ô đang ẩn; sẽ hiện từng ô khi người dùng chạm
 
   function addTile(src, x, y, size, big, idx) {
     const el = document.createElement('div');
@@ -553,7 +555,6 @@ function buildHeart() {
     el.dataset.final = `translate(${x}px, ${y}px) rotate(${(Math.random()-.5)*8}deg)`;
     el.style.transform = `translate(${fromX}px, ${fromY}px) rotate(${(Math.random()-.5)*360}deg)`;
     el.style.opacity = '0';
-    el.style.transitionDelay = (idx * 0.04) + 's';
     const img = new Image(); img.src = src; img.alt = '';
     el.appendChild(img);
     el.addEventListener('click', () => openLightbox(idx));
